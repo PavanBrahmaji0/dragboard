@@ -1,3 +1,7 @@
+/**
+ * Built-in KPI metric widget displaying a formatted value, label, and trend indicator.
+ * @type {import('../Dashboard.js').WidgetDefinition}
+ */
 const KpiWidget = {
   type: 'kpi',
   label: 'KPI Metric',

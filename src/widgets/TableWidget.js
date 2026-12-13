@@ -5,6 +5,10 @@ const DEFAULT_ROWS = JSON.stringify([
   ['Gamma', '800',   'Inactive'],
 ]);
 
+/**
+ * Built-in tabular data widget accepting comma-separated/array columns and JSON/array rows.
+ * @type {import('../Dashboard.js').WidgetDefinition}
+ */
 const TableWidget = {
   type: 'table',
   label: 'Data Table',

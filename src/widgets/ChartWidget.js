@@ -7,6 +7,10 @@ const DEFAULT_DATA = JSON.stringify([
   { label: 'Jun', value: 90 },
 ]);
 
+/**
+ * Built-in HTML5 Canvas bar/line chart widget with automatic `ResizeObserver` redraws.
+ * @type {import('../Dashboard.js').WidgetDefinition}
+ */
 const ChartWidget = {
   type: 'chart',
   label: 'Chart',

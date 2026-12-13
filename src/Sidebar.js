@@ -1,4 +1,17 @@
+/**
+ * Widget palette sidebar with drag-to-grid items and a layout lock toggle.
+ */
 export class Sidebar {
+  /**
+   * @param {object} opts
+   * @param {HTMLElement} opts.el
+   * @param {Array<import('./Dashboard.js').WidgetDefinition>} opts.widgets
+   * @param {(type: string, event: DragEvent) => void} opts.onDragStart
+   * @param {() => void} [opts.onDragEnd]
+   * @param {(locked: boolean) => void} [opts.onToggleLock]
+   * @param {Record<string, string>} [opts.cssClasses]
+   * @param {Record<string, string>} [opts.icons]
+   */
   constructor({ el, widgets, onDragStart, onDragEnd, onToggleLock, cssClasses = {}, icons = {} }) {
     this.el = el;
     this.widgets = widgets;
@@ -89,17 +102,26 @@ export class Sidebar {
     this._lockBtn.title = this._locked ? 'Unlock layout' : 'Lock layout';
   }
 
-  /* Called by Dashboard.enable() / disable() to keep visual in sync */
+  /**
+   * Sync visual lock state without firing `onToggleLock`.
+   */
   lock() {
     this._locked = true;
     this._applyLockState();
   }
 
+  /**
+   * Sync visual unlock state without firing `onToggleLock`.
+   */
   unlock() {
     this._locked = false;
     this._applyLockState();
   }
 
+  /**
+   * Mark a widget type as used so it cannot be dragged again while `disappearOnDrop` is enabled.
+   * @param {string} type
+   */
   markUsed(type) {
     const item = this._items.get(type);
     if (!item) return;
@@ -107,6 +129,10 @@ export class Sidebar {
     item.draggable = false;
   }
 
+  /**
+   * Re-enable dragging for a widget type in the sidebar.
+   * @param {string} type
+   */
   markFree(type) {
     const item = this._items.get(type);
     if (!item) return;

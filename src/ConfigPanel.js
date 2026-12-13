@@ -1,9 +1,18 @@
+/**
+ * Modal dialog for editing a card's title, grid dimensions, background color, and widget-specific fields.
+ */
 export class ConfigPanel {
   constructor() {
+    /** @type {HTMLElement|null} */
     this._backdrop = null;
+    /** @type {((e: KeyboardEvent) => void)|null} */
     this._onKeyDown = null;
   }
 
+  /**
+   * Open the configuration modal for a card (closing any existing modal first).
+   * @param {import('./Card.js').Card} card
+   */
   open(card) {
     this.close();
 
@@ -75,6 +84,9 @@ export class ConfigPanel {
     document.body.appendChild(backdrop);
   }
 
+  /**
+   * Close and remove the active configuration modal, if open.
+   */
   close() {
     if (this._onKeyDown) {
       document.removeEventListener('keydown', this._onKeyDown);

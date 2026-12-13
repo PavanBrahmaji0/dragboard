@@ -1,3 +1,7 @@
+/**
+ * Built-in free-form notes widget backed by a `<textarea>` bound to `config.content`.
+ * @type {import('../Dashboard.js').WidgetDefinition}
+ */
 const TextWidget = {
   type: 'text',
   label: 'Notes',

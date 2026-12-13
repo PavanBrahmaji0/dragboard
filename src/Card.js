@@ -15,13 +15,16 @@ function parseHandles(opt) {
   return new Set(opt.split(',').map(s => s.trim()).filter(s => ALL_DIRS.includes(s)));
 }
 
+/**
+ * Draggable, multi-direction resizable card wrapper hosting a widget instance.
+ */
 export class Card {
   /**
    * @param {object} opts
    * @param {string}   opts.widgetType
-   * @param {object}   opts.widgetDef
-   * @param {object}   opts.config
-   * @param {Grid}     opts.grid
+   * @param {import('./Dashboard.js').WidgetDefinition} opts.widgetDef
+   * @param {Record<string, any>} opts.config
+   * @param {import('./Grid.js').Grid} opts.grid
    * @param {boolean}  [opts.draggable=true]
    * @param {boolean}  [opts.resizable=true]
    * @param {boolean}  [opts.showConfig=false]
@@ -29,14 +32,19 @@ export class Card {
    * @param {boolean}  [opts.noResize=false]
    * @param {boolean}  [opts.locked=false]
    * @param {string}   [opts.resizeHandles='se']  'se'|'2side'|'4corners'|'all'|'n,s,e,w,...'
-   * @param {number}   [opts.minW]  [opts.maxW]  [opts.minH]  [opts.maxH]
-   * @param {Function} opts.onConfig
-   * @param {Function} opts.onRemove
-   * @param {Function} opts.onChange
-   * @param {Function} opts.onDragStart
-   * @param {Function} opts.onDragStop
-   * @param {Function} opts.onResizeStart
-   * @param {Function} opts.onResizeStop
+   * @param {Record<string, string>} [opts.cssClasses]
+   * @param {Record<string, string>} [opts.icons]
+   * @param {number}   [opts.minW]
+   * @param {number}   [opts.maxW]
+   * @param {number}   [opts.minH]
+   * @param {number}   [opts.maxH]
+   * @param {(card: Card) => void} [opts.onConfig]
+   * @param {(card: Card) => void} [opts.onRemove]
+   * @param {() => void} [opts.onChange]
+   * @param {(card: Card) => void} [opts.onDragStart]
+   * @param {(card: Card) => void} [opts.onDragStop]
+   * @param {(card: Card) => void} [opts.onResizeStart]
+   * @param {(card: Card) => void} [opts.onResizeStop]
    */
   constructor(opts) {
     const {
@@ -416,6 +424,11 @@ export class Card {
 
   /* ── Config update ──────────────────────────────────────────────────── */
 
+  /**
+   * Merge a partial configuration update into the card, update header/background,
+   * re-render the widget, and notify listeners.
+   * @param {Record<string, any>} newConfig
+   */
   applyConfig(newConfig) {
     Object.assign(this.config, newConfig);
     this._titleEl.textContent = this.config.title || this.widgetDef.label;
@@ -424,8 +437,15 @@ export class Card {
     this.onChange();
   }
 
+  /**
+   * Return a shallow copy of the card's current configuration.
+   * @returns {Record<string, any>}
+   */
   getConfig() { return Object.assign({}, this.config); }
 
+  /**
+   * Cancel any in-flight drag or resize, call `widgetDef.destroy()`, and remove the card element.
+   */
   destroy() {
     if (this._cancelDrag) this._cancelDrag();
     if (this._cancelResize) this._cancelResize();

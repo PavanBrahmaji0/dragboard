@@ -21,30 +21,95 @@ import ChartWidget from './widgets/ChartWidget.js';
 
 const BUILT_IN_WIDGETS = [KpiWidget, TextWidget, TableWidget, ChartWidget];
 
+/**
+ * @typedef {object} ConfigField
+ * @property {string} name
+ * @property {string} label
+ * @property {'text'|'number'|'color'|'select'|'textarea'|string} type
+ * @property {string[]} [options]
+ * @property {string|number} [default]
+ */
+
+/**
+ * @typedef {object} WidgetDefinition
+ * @property {string} type
+ * @property {string} label
+ * @property {string} icon
+ * @property {string} [description]
+ * @property {Record<string, any>} defaultConfig
+ * @property {ConfigField[]} [configFields]
+ * @property {(container: HTMLElement, config: Record<string, any>) => void} render
+ * @property {(container: HTMLElement, config: Record<string, any>) => void} update
+ * @property {(container: HTMLElement) => void} [destroy]
+ */
+
+/**
+ * @typedef {object} CardSpec
+ * @property {string} widgetType
+ * @property {number} [x=0]
+ * @property {number} [y=0]
+ * @property {number} [w]
+ * @property {number} [h]
+ * @property {Record<string, any>} [config]
+ * @property {boolean} [noMove]
+ * @property {boolean} [noResize]
+ * @property {boolean} [locked]
+ * @property {number} [minW]
+ * @property {number} [maxW]
+ * @property {number} [minH]
+ * @property {number} [maxH]
+ * @property {string} [resizeHandles]
+ */
+
+/**
+ * @typedef {object} LayoutEntry
+ * @property {string} id
+ * @property {string} widgetType
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ * @property {Record<string, any>} config
+ */
+
+/**
+ * @typedef {object} DashboardOptions
+ * @property {string|HTMLElement} container
+ * @property {string|HTMLElement} [sidebar]
+ * @property {string} [configPath]
+ * @property {Record<string, Record<string, any>>} [widgetConfig]
+ * @property {number} [columns=12]
+ * @property {number} [rowHeight=80]
+ * @property {number} [gap=8]
+ * @property {'left'|'right'|'top'|'bottom'|'float'} [sidebarPosition='left']
+ * @property {string} [gridBackground]
+ * @property {'cubes'|'dots'|'lines'|'columns'|'dashed'|'cross'|'none'} [gridPattern='cubes']
+ * @property {string} [gridPatternColor]
+ * @property {boolean} [disappearOnDrop=true]
+ * @property {boolean} [draggable=true]
+ * @property {boolean} [cardConfigurable=false]
+ * @property {string} [resizeHandles='se']
+ * @property {Record<string, string>} [theme]
+ * @property {Record<string, string>} [cssClasses]
+ * @property {Record<string, string>} [icons]
+ * @property {boolean} [showGridInEditMode=true]
+ * @property {WidgetDefinition[]} [widgets]
+ * @property {CardSpec[]} [initialCards]
+ * @property {(layout: LayoutEntry[]) => void} [onChange]
+ */
+
+/**
+ * Main entry point for creating and controlling a dragboard dashboard instance.
+ */
 export class Dashboard extends EventEmitter {
   /**
-   * Async factory — loads widget-config.json (if configPath given) then constructs.
+   * Async factory — loads `widget-config.json` (when `configPath` is provided and
+   * `widgetConfig` is omitted) then constructs a {@link Dashboard}.
    *
-   * @param {object}          opts
-   * @param {string|Element}  opts.container
-   * @param {string|Element}  [opts.sidebar]
-   * @param {string}          [opts.configPath]        URL to widget-config.json
-   * @param {object}          [opts.widgetConfig]      Inline config (overrides configPath)
-   * @param {number}          [opts.columns=12]
-   * @param {number}          [opts.rowHeight=80]
-   * @param {number}          [opts.gap=8]
-   * @param {'left'|'right'|'top'|'bottom'|'float'} [opts.sidebarPosition='left']
-   * @param {string}          [opts.gridBackground]    Grid surface color
-   * @param {'cubes'|'dots'|'lines'|'none'} [opts.gridPattern='cubes']
-   * @param {string}          [opts.gridPatternColor]  Pattern line/dot color
-   * @param {boolean}         [opts.disappearOnDrop=true]
-   * @param {boolean}         [opts.draggable=true]    Allow card dragging
-   * @param {boolean}         [opts.cardConfigurable=false] Show gear button
-   * @param {Array}           [opts.widgets]           Extra widget definitions
-   * @param {Array}           [opts.initialCards]
-   * @param {Function}        [opts.onChange]          Legacy callback; also fires as 'change' event
+   * @param {DashboardOptions} [opts]
+   * @returns {Promise<Dashboard>}
    */
-  static async create(opts = {}) {
+  static async create(opts = /** @type {DashboardOptions} */ ({})) {
     let fileConfig = {};
 
     if (opts.configPath && !opts.widgetConfig) {
@@ -75,7 +140,11 @@ export class Dashboard extends EventEmitter {
     return new Dashboard({ ...opts, ...merged });
   }
 
-  constructor(opts = {}) {
+  /**
+   * Construct a dashboard synchronously. Prefer {@link Dashboard.create} when using `configPath`.
+   * @param {DashboardOptions} [opts]
+   */
+  constructor(opts = /** @type {DashboardOptions} */ ({})) {
     super();
 
     const {
@@ -262,9 +331,14 @@ export class Dashboard extends EventEmitter {
 
   /* ── Public API ───────────────────────────────────────────────────────── */
 
+  /**
+   * Add a widget card to the grid at `(x, y)` (snapping to the nearest free position on collision).
+   * @param {CardSpec} [spec]
+   * @returns {Card|undefined} The created card, or `undefined` if `widgetType` is unknown.
+   */
   addCard({ widgetType, x = 0, y = 0, w, h, config = {},
             noMove, noResize, locked, minW, maxW, minH, maxH,
-            resizeHandles } = {}) {
+            resizeHandles } = /** @type {CardSpec} */ ({})) {
     const def = this._widgetMap.get(widgetType);
     if (!def) { console.warn('Dashboard: unknown widget type', widgetType); return; }
 
@@ -317,6 +391,10 @@ export class Dashboard extends EventEmitter {
     return card;
   }
 
+  /**
+   * Remove a card from the grid and destroy its widget instance.
+   * @param {string} cardId
+   */
   removeCard(cardId) {
     const entry = this._grid.cards.get(cardId);
     if (!entry) return;
@@ -335,10 +413,18 @@ export class Dashboard extends EventEmitter {
     this.emit('card:removed', { card });
   }
 
+  /**
+   * Serialize the current dashboard layout to a plain JSON-safe array.
+   * @returns {LayoutEntry[]}
+   */
   getLayout() {
     return this._grid.serialize();
   }
 
+  /**
+   * Replace the entire dashboard layout within a single batch update.
+   * @param {CardSpec[]} [layout=[]]
+   */
   loadLayout(layout = []) {
     const failed = [];
     this.batchUpdate(() => {
@@ -413,6 +499,10 @@ export class Dashboard extends EventEmitter {
     return this._grid.isAreaEmpty(x, y, w, h, skipId);
   }
 
+  /**
+   * Tear down the dashboard: remove listeners, disconnect observers, destroy all cards,
+   * close any open config modal, and clear the container element.
+   */
   destroy() {
     window.removeEventListener('resize', this._onResize);
     if (this._gridResizeObserver) {

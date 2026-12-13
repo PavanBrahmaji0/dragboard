@@ -1,11 +1,31 @@
+/**
+ * 2D responsive grid engine managing cell occupancy, collision resolution,
+ * coordinate conversions, compaction, and card positioning.
+ */
 export class Grid {
+  /**
+   * @param {object} opts
+   * @param {HTMLElement} opts.el
+   * @param {number} opts.columns
+   * @param {number} opts.rowHeight
+   * @param {number} opts.gap
+   * @param {string} [opts.gridBackground]
+   * @param {string} [opts.gridPatternColor]
+   * @param {string} [opts.gridPattern]
+   */
   constructor({ el, columns, rowHeight, gap, gridBackground, gridPatternColor, gridPattern }) {
+    /** @type {HTMLElement} */
     this.el = el;
+    /** @type {number} */
     this.columns = columns;
+    /** @type {number} */
     this.rowHeight = rowHeight;
+    /** @type {number} */
     this.gap = gap;
-    this.cards = new Map(); // id → { card, x, y, w, h }
-    this.matrix = [];       // 2-D boolean occupancy
+    /** @type {Map<string, { card: import('./Card.js').Card, x: number, y: number, w: number, h: number }>} */
+    this.cards = new Map();
+    /** @type {boolean[][]} */
+    this.matrix = [];
 
     this.el.style.setProperty('--db-cols', columns);
     this.el.style.setProperty('--db-row-height', rowHeight + 'px');
@@ -262,6 +282,9 @@ export class Grid {
 
   /* ── Compact: pack all cards upward to eliminate empty rows ─────────────── */
 
+  /**
+   * Pack all unlocked cards upward to eliminate empty vertical gaps.
+   */
   compact() {
     this.matrix = [];
     const unlocked = [];
@@ -296,6 +319,15 @@ export class Grid {
 
   /* ── Public query ─────────────────────────────────────────────────────── */
 
+  /**
+   * Check whether a rectangular grid region is unoccupied.
+   * @param {number} x
+   * @param {number} y
+   * @param {number} w
+   * @param {number} h
+   * @param {string|null} [skipId=null]
+   * @returns {boolean}
+   */
   isAreaEmpty(x, y, w, h, skipId = null) {
     this._rebuildMatrix(skipId);
     return this._isFree(x, y, w, h);
@@ -303,8 +335,10 @@ export class Grid {
 
   /* ── Batch update (defer layout until end) ───────────────────────────── */
 
+  /** Defer layout height recalculation until the matching {@link endBatch} call. */
   beginBatch() { this._batchDepth++; }
 
+  /** Decrement batch depth and recalculate grid height when the outermost batch finishes. */
   endBatch() {
     if (this._batchDepth > 0) this._batchDepth--;
     if (this._batchDepth === 0) this._growGrid();
@@ -312,6 +346,13 @@ export class Grid {
 
   /* ── Drop preview ─────────────────────────────────────────────────────── */
 
+  /**
+   * Show and position the semi-transparent drop-target preview box.
+   * @param {number} col
+   * @param {number} row
+   * @param {number} w
+   * @param {number} h
+   */
   showDropPreview(col, row, w, h) {
     if (!this._previewEl) {
       this._previewEl = this.el.querySelector('.db-drop-preview');
@@ -334,12 +375,17 @@ export class Grid {
     p.style.display = '';
   }
 
+  /** Hide the drop-target preview box. */
   hideDropPreview() {
     if (this._previewEl) this._previewEl.style.display = 'none';
   }
 
   /* ── Serialise ────────────────────────────────────────────────────────── */
 
+  /**
+   * Serialize all placed cards into a plain layout array.
+   * @returns {Array<{ id: string, widgetType: string, x: number, y: number, w: number, h: number, config: Record<string, any> }>}
+   */
   serialize() {
     const layout = [];
     for (const [id, { card, x, y, w, h }] of this.cards) {
